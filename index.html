@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Prompt 管理器</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-brain"></i> AI Prompt 管理器</h1>
+            <p class="subtitle">收集、整理和管理你的AI提示词</p>
+        </header>
+
+        <div class="toolbar">
+            <div class="search-container">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="搜索prompt..." class="search-input">
+            </div>
+            <div class="filter-container">
+                <select id="categoryFilter" class="filter-select">
+                    <option value="">所有分类</option>
+                </select>
+                <select id="tagFilter" class="filter-select">
+                    <option value="">所有标签</option>
+                </select>
+                <select id="sortFilter" class="filter-select">
+                    <option value="newest">最新创建</option>
+                    <option value="oldest">最早创建</option>
+                    <option value="title">标题排序</option>
+                    <option value="usage">使用频率</option>
+                </select>
+            </div>
+            <div class="toolbar-actions">
+                <button id="favoritesBtn" class="btn btn-secondary">
+                    <i class="fas fa-star"></i> 收藏夹
+                </button>
+                <button id="recentBtn" class="btn btn-secondary">
+                    <i class="fas fa-history"></i> 最近使用
+                </button>
+                <button id="addPromptBtn" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> 添加Prompt
+                </button>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-number" id="totalPrompts">0</span>
+                <span class="stat-label">总数</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" id="totalCategories">0</span>
+                <span class="stat-label">分类</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" id="totalTags">0</span>
+                <span class="stat-label">标签</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" id="displayedPrompts">0</span>
+                <span class="stat-label">当前显示</span>
+            </div>
+        </div>
+        
+        <!-- 视图切换和批量操作 -->
+        <div class="view-controls">
+            <div class="view-toggle">
+                <button id="gridViewBtn" class="view-btn active" title="网格视图">
+                    <i class="fas fa-th"></i>
+                </button>
+                <button id="listViewBtn" class="view-btn" title="列表视图">
+                    <i class="fas fa-list"></i>
+                </button>
+            </div>
+            <div class="batch-controls" id="batchControls" style="display: none;">
+                <button id="selectAllBtn" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-check-square"></i> 全选
+                </button>
+                <button id="batchDeleteBtn" class="btn btn-danger btn-sm">
+                    <i class="fas fa-trash"></i> 批量删除
+                </button>
+                <button id="batchFavoriteBtn" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-star"></i> 批量收藏
+                </button>
+                <button id="cancelBatchBtn" class="btn btn-secondary btn-sm">
+                    取消
+                </button>
+            </div>
+            <button id="batchModeBtn" class="btn btn-secondary btn-sm">
+                <i class="fas fa-tasks"></i> 批量操作
+            </button>
+        </div>
+
+        <div class="prompts-container">
+            <div class="prompts-grid" id="promptsGrid">
+                <!-- Prompts will be dynamically inserted here -->
+            </div>
+            
+            <!-- 加载更多按钮 -->
+            <div class="load-more-container" id="loadMoreContainer" style="display: none;">
+                <button id="loadMoreBtn" class="btn btn-secondary">
+                    <i class="fas fa-chevron-down"></i> 加载更多
+                </button>
+            </div>
+            
+            <!-- 分页控件 -->
+            <div class="pagination" id="pagination" style="display: none;">
+                <button id="prevPageBtn" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-chevron-left"></i> 上一页
+                </button>
+                <div class="page-info">
+                    <span id="currentPage">1</span> / <span id="totalPages">1</span>
+                    <span class="page-size-control">
+                        每页 
+                        <select id="pageSizeSelect">
+                            <option value="12">12</option>
+                            <option value="24">24</option>
+                            <option value="48">48</option>
+                        </select>
+                        个
+                    </span>
+                </div>
+                <button id="nextPageBtn" class="btn btn-secondary btn-sm">
+                    下一页 <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <i class="fas fa-lightbulb"></i>
+            <h3>还没有任何Prompt</h3>
+            <p>点击上方的"添加Prompt"按钮开始收集你的第一个AI提示词吧！</p>
+        </div>
+    </div>
+
+    <!-- Modal for adding/editing prompts -->
+    <div id="promptModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">添加新Prompt</h2>
+                <span class="close" id="closeModal">&times;</span>
+            </div>
+            <form id="promptForm">
+                <div class="form-group">
+                    <label for="promptTitle">标题 *</label>
+                    <input type="text" id="promptTitle" required placeholder="给你的prompt起个名字">
+                </div>
+                
+                <div class="form-group">
+                    <label for="promptContent">内容 *</label>
+                    <textarea id="promptContent" required placeholder="在这里输入你的prompt内容..."></textarea>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="promptCategory">分类</label>
+                        <input type="text" id="promptCategory" placeholder="例如：写作、编程、翻译">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="promptTags">标签</label>
+                        <input type="text" id="promptTags" placeholder="用逗号分隔，例如：创意,文案,营销">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="promptDescription">描述</label>
+                    <textarea id="promptDescription" placeholder="简单描述这个prompt的用途和效果..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="promptFavorite"> 添加到收藏夹
+                    </label>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" id="cancelBtn" class="btn btn-secondary">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3>确认删除</h3>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除这个Prompt吗？此操作无法撤销。</p>
+            </div>
+            <div class="form-actions">
+                <button type="button" id="confirmCancel" class="btn btn-secondary">取消</button>
+                <button type="button" id="confirmDelete" class="btn btn-danger">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=1.0.1"></script>
+</body>
+</html>
